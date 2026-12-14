@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const {
@@ -11,7 +12,7 @@ const {
 } = require("discord.js");
 
 const required = ["BOT_TOKEN", "CLIENT_ID", "GUILD_ID", "WELCOME_CHANNEL_ID"];
-const missing = required.filter((key) => !process.env[key]);
+const missing = required.filter(key => !process.env[key]);
 
 if (missing.length) {
   console.error("Missing environment variables:", missing.join(", "));
@@ -28,13 +29,14 @@ const client = new Client({
 const commands = [
   new SlashCommandBuilder()
     .setName("test-welcome")
-    .setDescription("Send a preview of the ClutchWare welcome message.")
+    .setDescription("Preview the ClutchWare welcome message.")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-].map((command) => command.toJSON());
+].map(command => command.toJSON());
 
 function makeWelcomeEmbed(member, isPreview = false) {
   const guild = member.guild;
-  const embed = new EmbedBuilder()
+
+  return new EmbedBuilder()
     .setColor(0xe32636)
     .setAuthor({ name: "CLUTCHWARE • COMMUNITY" })
     .setTitle("🔴 Welcome to ClutchWare!")
@@ -44,63 +46,61 @@ function makeWelcomeEmbed(member, isPreview = false) {
         : `Welcome ${member} to **${guild.name}**! We're glad you're here.`
     )
     .addFields(
-      { name: "👤 Member", value: isPreview ? member.user.tag : member.user.tag, inline: true },
+      { name: "👤 Member", value: member.user.tag, inline: true },
       { name: "📊 Member Count", value: String(guild.memberCount), inline: true },
-      { name: "🚀 Get Started", value: "Read the server rules and check out the channels to get started!", inline: false }
+      { name: "🚀 Get Started", value: "Read the server rules and explore the channels to get started!" }
     )
     .setThumbnail(member.displayAvatarURL({ size: 256 }))
     .setFooter({ text: "CLUTCHWARE • Welcome to the community" })
     .setTimestamp();
-
-  return embed;
 }
 
 client.once("ready", () => {
   console.log(`🔴 CLUTCHWARE WELCOME BOT ONLINE! Logged in as ${client.user.tag}`);
 });
 
-client.on("guildMemberAdd", async (member) => {
+client.on("guildMemberAdd", async member => {
   try {
     const channel = await client.channels.fetch(process.env.WELCOME_CHANNEL_ID);
-    if (!channel || !channel.isTextBased()) {
-      throw new Error("WELCOME_CHANNEL_ID does not point to a text channel.");
+
+    if (!channel || !channel.isTextBased() || !channel.send) {
+      throw new Error("Welcome channel is invalid or inaccessible.");
     }
 
     await channel.send({
       content: `Welcome to ClutchWare, ${member}!`,
       embeds: [makeWelcomeEmbed(member)]
     });
-    console.log(`Welcomed ${member.user.tag} in ${member.guild.name}`);
+
+    console.log(`Welcomed ${member.user.tag}`);
   } catch (error) {
     console.error("Could not send welcome message:", error);
   }
 });
 
-client.on("guildMemberRemove", async (member) => {
+client.on("guildMemberRemove", async member => {
   const channelId = process.env.GOODBYE_CHANNEL_ID;
   if (!channelId) return;
 
   try {
     const channel = await client.channels.fetch(channelId);
-    if (!channel || !channel.isTextBased()) return;
+    if (!channel || !channel.isTextBased() || !channel.send) return;
 
     const embed = new EmbedBuilder()
       .setColor(0x292929)
-      .setAuthor({ name: "CLUTCHWARE • COMMUNITY" })
       .setTitle("👋 Member left")
-      .setDescription(`**${member.user.tag}** has left the server. We'll see you again!`)
+      .setDescription(`**${member.user.tag}** has left ClutchWare. We'll see you again!`)
       .setThumbnail(member.displayAvatarURL({ size: 256 }))
       .setFooter({ text: "CLUTCHWARE • Community" })
       .setTimestamp();
 
     await channel.send({ embeds: [embed] });
-    console.log(`Goodbye message sent for ${member.user.tag}`);
   } catch (error) {
     console.error("Could not send goodbye message:", error);
   }
 });
 
-client.on("interactionCreate", async (interaction) => {
+client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
   if (interaction.commandName !== "test-welcome") return;
 
@@ -116,19 +116,22 @@ client.on("interactionCreate", async (interaction) => {
 
   try {
     const channel = await client.channels.fetch(process.env.WELCOME_CHANNEL_ID);
-    if (!channel || !channel.isTextBased()) {
-      throw new Error("WELCOME_CHANNEL_ID does not point to a text channel.");
+
+    if (!channel || !channel.isTextBased() || !channel.send) {
+      throw new Error("Welcome channel is invalid or inaccessible.");
     }
 
+    const member = await interaction.guild.members.fetch(interaction.user.id);
+
     await channel.send({
-      content: `Welcome to ClutchWare, <@${interaction.user.id}>! (Preview)`,
-      embeds: [makeWelcomeEmbed(interaction.member, true)]
+      content: `Welcome to ClutchWare, ${member}! (Preview)`,
+      embeds: [makeWelcomeEmbed(member, true)]
     });
 
-    await interaction.editReply(`✅ Welcome preview sent to <#${process.env.WELCOME_CHANNEL_ID}>.`);
+    await interaction.editReply("✅ Welcome preview sent!");
   } catch (error) {
     console.error("Welcome preview failed:", error);
-    await interaction.editReply("I couldn't send the preview. Check the channel ID and the bot's channel permissions.");
+    await interaction.editReply("❌ Couldn't send the preview. Check channel permissions and configuration.");
   }
 });
 
@@ -136,15 +139,19 @@ async function start() {
   const rest = new REST({ version: "10" }).setToken(process.env.BOT_TOKEN);
 
   await client.login(process.env.BOT_TOKEN);
+
   await rest.put(
-    Routes.applicationGuildCommands(process.env.CLIENT_ID, process.env.GUILD_ID),
+    Routes.applicationGuildCommands(
+      process.env.CLIENT_ID,
+      process.env.GUILD_ID
+    ),
     { body: commands }
   );
 
   console.log("CW Welcome Bot commands registered.");
 }
 
-start().catch((error) => {
+start().catch(error => {
   console.error("CW Welcome Bot failed to start:", error);
   process.exit(1);
 });
