@@ -155,7 +155,7 @@ client.on("guildMemberRemove", async member => {
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  const command = interaction.commandName;
+  let command = interaction.commandName;
 
   if (command === "ping") {
     const latency = Math.round(client.ws.ping);
