@@ -29,7 +29,11 @@ const commands = [
   adminOnly(new SlashCommandBuilder().setName("test-goodbye").setDescription("Preview the ClutchWare goodbye message.")),
   new SlashCommandBuilder().setName("member-count").setDescription("See how many members are in ClutchWare."),
   new SlashCommandBuilder().setName("server-info").setDescription("View information about the ClutchWare server."),
-  new SlashCommandBuilder().setName("ping").setDescription("Check whether the ClutchWare bot is responding.")
+  new SlashCommandBuilder().setName("member-info").setDescription("View a member's server profile.").addUserOption(o => o.setName("user").setDescription("Member to inspect")),
+  new SlashCommandBuilder().setName("avatar").setDescription("View a member's profile picture.").addUserOption(o => o.setName("user").setDescription("Member whose avatar you want")),
+  new SlashCommandBuilder().setName("boost-stats").setDescription("View ClutchWare server boosting statistics."),
+  new SlashCommandBuilder().setName("bot-info").setDescription("View ClutchWare Welcome Bot information."),
+  new SlashCommandBuilder().setName("ping").setDescription("Check whether the bot is responding.")
 ].map(command => command.toJSON());
 
 function makeWelcomeEmbed(member, isPreview = false) {
@@ -171,6 +175,55 @@ client.on("interactionCreate", async interaction => {
   if (command === "server-info") {
     await interaction.reply({ embeds: [makeServerInfoEmbed(interaction.guild)] });
     return;
+  }
+
+  if (command === "member-info") {
+    const user = interaction.options.getUser("user") || interaction.user;
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    if (!member) return interaction.reply({ content: "That member could not be found in this server.", ephemeral: true });
+    const roles = member.roles.cache.filter(role => role.id !== interaction.guild.id).map(role => role.toString()).slice(0, 15);
+    const created = Math.floor(user.createdTimestamp / 1000);
+    const joined = member.joinedTimestamp ? Math.floor(member.joinedTimestamp / 1000) : null;
+    const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 Member profile").setThumbnail(user.displayAvatarURL({ size: 512 }))
+      .addFields(
+        { name: "User", value: user.tag, inline: true },
+        { name: "User ID", value: user.id, inline: true },
+        { name: "Account created", value: "<t:" + created + ":R>", inline: true },
+        { name: "Joined server", value: joined ? "<t:" + joined + ":R>" : "Unknown", inline: true },
+        { name: "Roles", value: roles.join(", ") || "No assigned roles" }
+      ).setTimestamp();
+    return interaction.reply({ embeds: [embed], ephemeral: true });
+  }
+
+  if (command === "avatar") {
+    const user = interaction.options.getUser("user") || interaction.user;
+    const url = user.displayAvatarURL({ size: 1024 });
+    const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 " + user.tag + "'s avatar").setImage(url).setURL(url);
+    return interaction.reply({ embeds: [embed] });
+  }
+
+  if (command === "boost-stats") {
+    const boosters = interaction.guild.members.cache.filter(member => member.premiumSince).size;
+    const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("🚀 ClutchWare Boost Statistics")
+      .addFields(
+        { name: "Server boosts", value: String(interaction.guild.premiumSubscriptionCount || 0), inline: true },
+        { name: "Boost level", value: "Level " + interaction.guild.premiumTier, inline: true },
+        { name: "Boosting members cached", value: String(boosters), inline: true }
+      ).setTimestamp();
+    return interaction.reply({ embeds: [embed] });
+  }
+
+  if (command === "bot-info") {
+    const uptime = Math.floor(client.uptime / 1000);
+    const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 CW Welcome Bot")
+      .setDescription("ClutchWare community welcome and server information.")
+      .addFields(
+        { name: "Status", value: "Online", inline: true },
+        { name: "Latency", value: Math.round(client.ws.ping) + "ms", inline: true },
+        { name: "Uptime", value: Math.floor(uptime / 3600) + "h " + Math.floor((uptime % 3600) / 60) + "m", inline: true },
+        { name: "Servers", value: String(client.guilds.cache.size), inline: true }
+      ).setTimestamp();
+    return interaction.reply({ embeds: [embed], ephemeral: true });
   }
 
   if (command !== "test-welcome" && command !== "test-goodbye") return;
