@@ -36,24 +36,32 @@ function makeWelcomeEmbed(member, isPreview = false) {
   const guild = member.guild;
   const created = Math.floor(member.user.createdTimestamp / 1000);
 
-  return new EmbedBuilder()
+  const embed = new EmbedBuilder()
     .setColor(0xe32636)
     .setAuthor({ name: "CLUTCHWARE • OFFICIAL COMMUNITY" })
-    .setTitle("🔥 Welcome to ClutchWare!")
+    .setTitle("🔥 WELCOME TO CLUTCHWARE 🔥")
     .setDescription(
       isPreview
         ? "A new member has joined the community! We're glad to have you here."
-        : "Welcome " + member + " to **" + guild.name + "**! You're now part of the ClutchWare community."
+        : "👑 Welcome " + member + " to **" + guild.name + "**!\n\nYou're officially part of the ClutchWare community. Get settled in, explore the server and stay tuned for what's coming next. ❤️"
     )
     .addFields(
-      { name: "👤 MEMBER", value: member.user.tag, inline: true },
-      { name: "📊 MEMBER COUNT", value: "#" + guild.memberCount, inline: true },
-      { name: "🗓️ DISCORD ACCOUNT", value: "<t:" + created + ":D>", inline: true },
-      { name: "🚀 GET STARTED", value: "Read the server rules, explore the channels and keep an eye out for the latest ClutchWare announcements." }
+      { name: "👤 NEW MEMBER", value: member.user.tag, inline: true },
+      { name: "📊 COMMUNITY SIZE", value: guild.memberCount.toLocaleString(), inline: true },
+      { name: "🗓️ ACCOUNT CREATED", value: "<t:" + created + ":D>", inline: true },
+      { name: "🚀 YOUR NEXT STEPS", value: "📜 Read the server rules\n💬 Introduce yourself\n📢 Check the latest announcements\n🎁 Keep an eye out for releases and giveaways" },
+      { name: "💜 THE CLUTCHWARE COMMUNITY", value: "Exclusive updates • Product news • Giveaways • Community support" }
     )
     .setThumbnail(member.displayAvatarURL({ size: 256 }))
     .setFooter({ text: "CLUTCHWARE • STAY AHEAD. STAY CLUTCH." })
     .setTimestamp();
+
+  // Optional custom artwork URL. Set WELCOME_BANNER_URL in the host environment.
+  if (process.env.WELCOME_BANNER_URL) {
+    embed.setImage(process.env.WELCOME_BANNER_URL);
+  }
+
+  return embed;
 }
 
 function makeGoodbyeEmbed(member, isPreview = false) {
