@@ -41,7 +41,9 @@ const commands = [
   adminOnly(new SlashCommandBuilder().setName("welcome-preview").setDescription("Send a preview of the welcome message.")),
   adminOnly(new SlashCommandBuilder().setName("goodbye-preview").setDescription("Send a preview of the goodbye message.")),
   new SlashCommandBuilder().setName("welcome-image").setDescription("Show the configured welcome banner image."),
-  new SlashCommandBuilder().setName("invite-info").setDescription("View the server's invite information.")
+  new SlashCommandBuilder().setName("invite-info").setDescription("View the server's invite information."),
+  new SlashCommandBuilder().setName("channel-info").setDescription("View information about a server channel.").addChannelOption(o=>o.setName("channel").setDescription("Channel to inspect").setRequired(true)),
+  new SlashCommandBuilder().setName("server-icon").setDescription("Show the ClutchWare server icon.")
 ].map(command => command.toJSON());
 
 function makeWelcomeEmbed(member, isPreview = false) {
@@ -156,6 +158,24 @@ client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
   let command = interaction.commandName;
+
+  if (command === "channel-info") {
+    const channel=interaction.options.getChannel("channel",true);
+    const fields=[
+      {name:"Channel",value:channel.toString(),inline:true},
+      {name:"Channel ID",value:channel.id,inline:true},
+      {name:"Type",value:String(channel.type),inline:true},
+      {name:"Created",value:"<t:"+Math.floor(channel.createdTimestamp/1000)+":R>",inline:true}
+    ];
+    if ("topic" in channel && channel.topic) fields.push({name:"Topic",value:channel.topic.slice(0,1024)});
+    if ("parent" in channel && channel.parent) fields.push({name:"Category",value:channel.parent.name,inline:true});
+    return interaction.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle("📁 CHANNEL INFORMATION").addFields(fields)],ephemeral:true});
+  }
+  if (command === "server-icon") {
+    const icon=interaction.guild.iconURL({size:1024,extension:"png"});
+    if (!icon) return interaction.reply({content:"This server does not have an icon set.",ephemeral:true});
+    return interaction.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 CLUTCHWARE SERVER ICON").setImage(icon)]});
+  }
 
   if (command === "ping") {
     const latency = Math.round(client.ws.ping);
