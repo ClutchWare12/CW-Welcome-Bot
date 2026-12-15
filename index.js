@@ -36,7 +36,12 @@ const commands = [
   new SlashCommandBuilder().setName("ping").setDescription("Check whether the bot is responding."),
   new SlashCommandBuilder().setName("server-stats").setDescription("View detailed ClutchWare server statistics."),
   new SlashCommandBuilder().setName("role-info").setDescription("View details about a server role.").addRoleOption(o => o.setName("role").setDescription("Role to inspect").setRequired(true)),
-  adminOnly(new SlashCommandBuilder().setName("welcome-config").setDescription("Check the current welcome and goodbye channel configuration."))
+  adminOnly(new SlashCommandBuilder().setName("welcome-config").setDescription("Check the current welcome and goodbye channel configuration.")),
+  adminOnly(new SlashCommandBuilder().setName("goodbye-config").setDescription("Check the goodbye channel configuration.")),
+  adminOnly(new SlashCommandBuilder().setName("welcome-preview").setDescription("Send a preview of the welcome message.")),
+  adminOnly(new SlashCommandBuilder().setName("goodbye-preview").setDescription("Send a preview of the goodbye message.")),
+  new SlashCommandBuilder().setName("welcome-image").setDescription("Show the configured welcome banner image."),
+  new SlashCommandBuilder().setName("invite-info").setDescription("View the server's invite information.")
 ].map(command => command.toJSON());
 
 function makeWelcomeEmbed(member, isPreview = false) {
@@ -216,7 +221,7 @@ client.on("interactionCreate", async interaction => {
     return interaction.reply({ embeds: [embed], ephemeral: true });
   }
 
-  if (command === "welcome-config") {
+  if (["welcome-config", "goodbye-config"].includes(command)) {
     const welcome = process.env.WELCOME_CHANNEL_ID;
     const goodbye = process.env.GOODBYE_CHANNEL_ID;
     const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("⚙️ CLUTCHWARE WELCOME CONFIGURATION")
@@ -279,7 +284,7 @@ client.on("interactionCreate", async interaction => {
     return interaction.reply({ embeds: [embed], ephemeral: true });
   }
 
-  if (command !== "test-welcome" && command !== "test-goodbye") return;
+  if (command === "welcome-image") {\n    const url = process.env.WELCOME_BANNER_URL;\n    if (!url) return interaction.reply({ content: "No welcome banner is configured. Add WELCOME_BANNER_URL to the host environment.", ephemeral: true });\n    return interaction.reply({ embeds: [new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 CLUTCHWARE WELCOME ARTWORK").setImage(url)] });\n  }\n\n  if (command === "invite-info") {\n    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return interaction.reply({ content: "Manage Server permission is required to view invite usage.", ephemeral: true });\n    const invites = await interaction.guild.invites.fetch().catch(() => null);\n    if (!invites) return interaction.reply({ content: "I cannot view server invites. Give me the Manage Server permission.", ephemeral: true });\n    const active = invites.size;\n    const uses = invites.reduce((sum, invite) => sum + (invite.uses || 0), 0);\n    return interaction.reply({ ephemeral: true, embeds: [new EmbedBuilder().setColor(0x8B5CF6).setTitle("🔗 CLUTCHWARE INVITE OVERVIEW").addFields({ name: "Active invites", value: String(active), inline: true }, { name: "Total recorded uses", value: String(uses), inline: true }).setFooter({ text: "Discord invite usage visible to the bot" })] });\n  }\n\n  if (command === "welcome-preview") command = "test-welcome";\n  if (command === "goodbye-preview") command = "test-goodbye";\n  if (command !== "test-welcome" && command !== "test-goodbye") return;
 
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
     await interaction.reply({
