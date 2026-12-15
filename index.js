@@ -43,7 +43,7 @@ function makeWelcomeEmbed(member, isPreview = false) {
     .setDescription(
       isPreview
         ? "A new member has joined the community! We're glad to have you here."
-        : "👑 Welcome " + member + " to **" + guild.name + "**!\n\nYou're officially part of the ClutchWare community. Get settled in, explore the server and stay tuned for what's coming next. ❤️"
+        : "👑 Welcome " + member + " to **" + guild.name + "**!\n\nYou're officially part of the ClutchWare community. Get settled in, explore the server and stay tuned for what's coming next. 💜"
     )
     .addFields(
       { name: "👤 NEW MEMBER", value: member.user.tag, inline: true },
