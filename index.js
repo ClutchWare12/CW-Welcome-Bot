@@ -33,7 +33,10 @@ const commands = [
   new SlashCommandBuilder().setName("avatar").setDescription("View a member's profile picture.").addUserOption(o => o.setName("user").setDescription("Member whose avatar you want")),
   new SlashCommandBuilder().setName("boost-stats").setDescription("View ClutchWare server boosting statistics."),
   new SlashCommandBuilder().setName("bot-info").setDescription("View ClutchWare Welcome Bot information."),
-  new SlashCommandBuilder().setName("ping").setDescription("Check whether the bot is responding.")
+  new SlashCommandBuilder().setName("ping").setDescription("Check whether the bot is responding."),
+  new SlashCommandBuilder().setName("server-stats").setDescription("View detailed ClutchWare server statistics."),
+  new SlashCommandBuilder().setName("role-info").setDescription("View details about a server role.").addRoleOption(o => o.setName("role").setDescription("Role to inspect").setRequired(true)),
+  adminOnly(new SlashCommandBuilder().setName("welcome-config").setDescription("Check the current welcome and goodbye channel configuration."))
 ].map(command => command.toJSON());
 
 function makeWelcomeEmbed(member, isPreview = false) {
@@ -176,6 +179,56 @@ client.on("interactionCreate", async interaction => {
     await interaction.reply({ embeds: [makeServerInfoEmbed(interaction.guild)] });
     return;
   }
+  if (command === "server-stats") {
+    const guild = interaction.guild;
+    const members = await guild.members.fetch().catch(() => null);
+    const humans = members ? members.filter(m => !m.user.bot).size : "Unavailable";
+    const bots = members ? members.filter(m => m.user.bot).size : "Unavailable";
+    const channels = await guild.channels.fetch();
+    const textChannels = channels.filter(c => c && c.isTextBased()).size;
+    const voiceChannels = channels.filter(c => c && c.isVoiceBased()).size;
+    const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("📊 CLUTCHWARE SERVER STATISTICS")
+      .addFields(
+        { name: "Total members", value: String(guild.memberCount), inline: true },
+        { name: "Humans", value: String(humans), inline: true },
+        { name: "Bots", value: String(bots), inline: true },
+        { name: "Text channels", value: String(textChannels), inline: true },
+        { name: "Voice channels", value: String(voiceChannels), inline: true },
+        { name: "Roles", value: String(guild.roles.cache.size), inline: true },
+        { name: "Boosts", value: String(guild.premiumSubscriptionCount || 0), inline: true },
+        { name: "Boost level", value: "Level " + guild.premiumTier, inline: true }
+      ).setFooter({ text: "CLUTCHWARE • Server analytics" }).setTimestamp();
+    return interaction.reply({ embeds: [embed], ephemeral: true });
+  }
+
+  if (command === "role-info") {
+    const role = interaction.options.getRole("role", true);
+    const embed = new EmbedBuilder().setColor(role.color || 0x8B5CF6).setTitle("💜 ROLE INFORMATION")
+      .addFields(
+        { name: "Role", value: role.toString(), inline: true },
+        { name: "Role ID", value: role.id, inline: true },
+        { name: "Members", value: String(role.members.size), inline: true },
+        { name: "Position", value: String(role.position), inline: true },
+        { name: "Mentionable", value: role.mentionable ? "Yes" : "No", inline: true },
+        { name: "Hoisted", value: role.hoist ? "Yes" : "No", inline: true },
+        { name: "Created", value: "<t:" + Math.floor(role.createdTimestamp / 1000) + ":R>", inline: true }
+      ).setTimestamp();
+    return interaction.reply({ embeds: [embed], ephemeral: true });
+  }
+
+  if (command === "welcome-config") {
+    const welcome = process.env.WELCOME_CHANNEL_ID;
+    const goodbye = process.env.GOODBYE_CHANNEL_ID;
+    const embed = new EmbedBuilder().setColor(0x8B5CF6).setTitle("⚙️ CLUTCHWARE WELCOME CONFIGURATION")
+      .addFields(
+        { name: "Welcome channel", value: welcome ? "<#" + welcome + ">" : "Not configured", inline: true },
+        { name: "Goodbye channel", value: goodbye ? "<#" + goodbye + ">" : "Not configured", inline: true },
+        { name: "Welcome banner", value: process.env.WELCOME_BANNER_URL ? "Configured" : "Not configured", inline: true },
+        { name: "Automatic member role", value: "Disabled — verification flow manages member roles.", inline: false }
+      ).setFooter({ text: "CLUTCHWARE • Configuration check" }).setTimestamp();
+    return interaction.reply({ embeds: [embed], ephemeral: true });
+  }
+
 
   if (command === "member-info") {
     const user = interaction.options.getUser("user") || interaction.user;
