@@ -59,15 +59,7 @@ client.once("ready", () => {
 });
 
 client.on("guildMemberAdd", async member => {
-  // Automatically assign the CW Member role.
-  try {
-    await member.roles.add("1578183915817009236");
-    console.log(`CW Member role assigned to ${member.user.tag}`);
-  } catch (error) {
-    console.error("Could not assign CW Member role. Check Manage Roles and role order:", error);
-  }
-
-  // Send the welcome message even if role assignment fails.
+  // Send the welcome message.
   try {
     const channel = await client.channels.fetch(process.env.WELCOME_CHANNEL_ID);
 
