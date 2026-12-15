@@ -37,7 +37,7 @@ function makeWelcomeEmbed(member, isPreview = false) {
   const created = Math.floor(member.user.createdTimestamp / 1000);
 
   const embed = new EmbedBuilder()
-    .setColor(0xe32636)
+    .setColor(0x8B5CF6)
     .setAuthor({ name: "CLUTCHWARE • OFFICIAL COMMUNITY" })
     .setTitle("🔥 WELCOME TO CLUTCHWARE 🔥")
     .setDescription(
@@ -66,7 +66,7 @@ function makeWelcomeEmbed(member, isPreview = false) {
 
 function makeGoodbyeEmbed(member, isPreview = false) {
   return new EmbedBuilder()
-    .setColor(0x292929)
+    .setColor(0x100B19)
     .setTitle("👋 A member has left")
     .setDescription(
       isPreview
@@ -81,7 +81,7 @@ function makeGoodbyeEmbed(member, isPreview = false) {
 function makeServerInfoEmbed(guild) {
   const created = Math.floor(guild.createdTimestamp / 1000);
   const embed = new EmbedBuilder()
-    .setColor(0xe32636)
+    .setColor(0x8B5CF6)
     .setTitle("🔥 " + guild.name)
     .setDescription("**CLUTCHWARE • SERVER INFORMATION**")
     .addFields(
@@ -158,7 +158,7 @@ client.on("interactionCreate", async interaction => {
     await interaction.reply({
       embeds: [
         new EmbedBuilder()
-          .setColor(0xe32636)
+          .setColor(0x8B5CF6)
           .setTitle("👥 ClutchWare Member Count")
           .setDescription("Our community currently has **" + interaction.guild.memberCount.toLocaleString() + " members**!")
           .setFooter({ text: "CLUTCHWARE • Community" })
