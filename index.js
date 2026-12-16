@@ -306,7 +306,24 @@ client.on("interactionCreate", async interaction => {
     return interaction.reply({ embeds: [embed], ephemeral: true });
   }
 
-  if (command === "welcome-image") {\n    const url = process.env.WELCOME_BANNER_URL;\n    if (!url) return interaction.reply({ content: "No welcome banner is configured. Add WELCOME_BANNER_URL to the host environment.", ephemeral: true });\n    return interaction.reply({ embeds: [new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 CLUTCHWARE WELCOME ARTWORK").setImage(url)] });\n  }\n\n  if (command === "invite-info") {\n    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return interaction.reply({ content: "Manage Server permission is required to view invite usage.", ephemeral: true });\n    const invites = await interaction.guild.invites.fetch().catch(() => null);\n    if (!invites) return interaction.reply({ content: "I cannot view server invites. Give me the Manage Server permission.", ephemeral: true });\n    const active = invites.size;\n    const uses = invites.reduce((sum, invite) => sum + (invite.uses || 0), 0);\n    return interaction.reply({ ephemeral: true, embeds: [new EmbedBuilder().setColor(0x8B5CF6).setTitle("🔗 CLUTCHWARE INVITE OVERVIEW").addFields({ name: "Active invites", value: String(active), inline: true }, { name: "Total recorded uses", value: String(uses), inline: true }).setFooter({ text: "Discord invite usage visible to the bot" })] });\n  }\n\n  if (command === "welcome-preview" || command === "welcome-test") command = "test-welcome";\n  if (command === "goodbye-preview" || command === "goodbye-test") command = "test-goodbye";\n  if (command !== "test-welcome" && command !== "test-goodbye") return;
+  if (command === "welcome-image") {
+    const url = process.env.WELCOME_BANNER_URL;
+    if (!url) return interaction.reply({ content: "No welcome banner is configured. Add WELCOME_BANNER_URL to the host environment.", ephemeral: true });
+    return interaction.reply({ embeds: [new EmbedBuilder().setColor(0x8B5CF6).setTitle("💜 CLUTCHWARE WELCOME ARTWORK").setImage(url)] });
+  }
+
+  if (command === "invite-info") {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return interaction.reply({ content: "Manage Server permission is required to view invite usage.", ephemeral: true });
+    const invites = await interaction.guild.invites.fetch().catch(() => null);
+    if (!invites) return interaction.reply({ content: "I cannot view server invites. Give me the Manage Server permission.", ephemeral: true });
+    const active = invites.size;
+    const uses = invites.reduce((sum, invite) => sum + (invite.uses || 0), 0);
+    return interaction.reply({ ephemeral: true, embeds: [new EmbedBuilder().setColor(0x8B5CF6).setTitle("🔗 CLUTCHWARE INVITE OVERVIEW").addFields({ name: "Active invites", value: String(active), inline: true }, { name: "Total recorded uses", value: String(uses), inline: true }).setFooter({ text: "Discord invite usage visible to the bot" })] });
+  }
+
+  if (command === "welcome-preview" || command === "welcome-test") command = "test-welcome";
+  if (command === "goodbye-preview" || command === "goodbye-test") command = "test-goodbye";
+  if (command !== "test-welcome" && command !== "test-goodbye") return;
 
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
     await interaction.reply({
